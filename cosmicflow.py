@@ -51,3 +51,41 @@ def make_gradient(colors, n=256):
         local_t = t - seg
         out[i] = rgbs[seg] * (1 - local_t) + rgbs[seg + 1] * local_t
     return out.astype(np.uint8)
+
+
+# ----------------------------------------------------------------------------
+# Hand-rolled 2D value noise (Perlin-ish), fully vectorized with numpy
+# ----------------------------------------------------------------------------
+class ValueNoise2D:
+    def __init__(self, seed=0, grid_size=256):
+        rng = np.random.default_rng(seed)
+        self.grid = rng.uniform(0, 2 * math.pi, (grid_size, grid_size))
+        self.grid_size = grid_size
+
+    @staticmethod
+    def _smooth(t):
+        return t * t * t * (t * (t * 6 - 15) + 10)  # quintic smoothstep
+
+    def angle_field(self, xs, ys, scale=0.06):
+        """Return a smoothly-varying angle field (radians) at points xs, ys."""
+        gs = self.grid_size
+        x = (xs * scale) % gs
+        y = (ys * scale) % gs
+        x0 = np.floor(x).astype(int) % gs
+        y0 = np.floor(y).astype(int) % gs
+        x1 = (x0 + 1) % gs
+        y1 = (y0 + 1) % gs
+        tx = self._smooth(x - np.floor(x))
+        ty = self._smooth(y - np.floor(y))
+
+        g00 = self.grid[y0, x0]
+        g10 = self.grid[y0, x1]
+        g01 = self.grid[y1, x0]
+        g11 = self.grid[y1, x1]
+
+        # interpolate angles via their unit vectors to avoid wraparound artifacts
+        def lerp_angle_pair(a, b, t):
+            va = np.stack([np.cos(a), np.sin(a)], axis=-1)
+            vb = np.stack([np.cos(b), np.sin(b)], axis=-1)
+            v = va * (1 - t)[..., None] + vb * t[..., None]
+            return np.arctan2(v[..., 1], v[..., 0])
