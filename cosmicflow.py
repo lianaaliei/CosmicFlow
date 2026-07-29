@@ -89,3 +89,45 @@ class ValueNoise2D:
             vb = np.stack([np.cos(b), np.sin(b)], axis=-1)
             v = va * (1 - t)[..., None] + vb * t[..., None]
             return np.arctan2(v[..., 1], v[..., 0])
+
+        top = lerp_angle_pair(g00, g10, tx)
+        bot = lerp_angle_pair(g01, g11, tx)
+        return lerp_angle_pair(top, bot, ty)
+
+
+# ----------------------------------------------------------------------------
+# Flow-field generative art
+# ----------------------------------------------------------------------------
+def run_flow_art(width=900, height=900, n_particles=2500, n_frames=120,
+                  palette="nebula", seed=7, out_prefix="flow_art"):
+    rng = np.random.default_rng(seed)
+    noise = ValueNoise2D(seed=seed, grid_size=128)
+    grad = make_gradient(PALETTES[palette])
+
+    bg_rgb = hex_to_rgb(PALETTES[palette][0])
+    # subtle radial vignette background instead of flat color
+    bg_arr = np.zeros((height, width, 3), dtype=np.uint8)
+    yy, xx = np.mgrid[0:height, 0:width]
+    dist = np.sqrt((xx - width / 2) ** 2 + (yy - height / 2) ** 2) / (max(width, height) * 0.7)
+    dist = np.clip(dist, 0, 1)
+    for c in range(3):
+        bg_arr[..., c] = (bg_rgb[c] * (1 - dist * 0.5)).astype(np.uint8)
+    canvas = Image.fromarray(bg_arr, mode="RGB")
+
+    x = rng.uniform(0, width, n_particles)
+    y = rng.uniform(0, height, n_particles)
+    speed = rng.uniform(1.2, 2.6, n_particles)
+    color_idx = rng.integers(110, 256, n_particles)
+
+    frames = []
+    save_every = max(1, n_frames // 30)  # keep gif to ~30 frames
+
+    overlay = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+
+    for frame in range(n_frames):
+        angles = noise.angle_field(x, y, scale=0.012)
+        dx = np.cos(angles) * speed
+        dy = np.sin(angles) * speed
+        x_new = x + dx
+        y_new = y + dy
