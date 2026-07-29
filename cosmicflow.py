@@ -131,3 +131,46 @@ def run_flow_art(width=900, height=900, n_particles=2500, n_frames=120,
         dy = np.sin(angles) * speed
         x_new = x + dx
         y_new = y + dy
+
+        for i in range(n_particles):
+            c = tuple(int(v) for v in grad[color_idx[i]]) + (48,)
+            draw.line([(x[i], y[i]), (x_new[i], y_new[i])], fill=c, width=1)
+
+        x, y = x_new, y_new
+        # wrap around edges
+        out_of_bounds = (x < 0) | (x >= width) | (y < 0) | (y >= height)
+        if out_of_bounds.any():
+            idx = np.where(out_of_bounds)[0]
+            x[idx] = rng.uniform(0, width, len(idx))
+            y[idx] = rng.uniform(0, height, len(idx))
+
+        if frame % save_every == 0:
+            composed = Image.alpha_composite(canvas.convert("RGBA"), overlay).convert("RGB")
+            frames.append(composed.resize((width // 2, height // 2)))
+
+    final = Image.alpha_composite(canvas.convert("RGBA"), overlay).convert("RGB")
+    # glow pass: blurred bright copy screened on top for a luminous look
+    glow = final.filter(ImageFilter.GaussianBlur(4))
+    final_arr = np.array(final).astype(np.float32)
+    glow_arr = np.array(glow).astype(np.float32)
+    screened = 255 - (255 - final_arr) * (255 - glow_arr) / 255
+    final = Image.fromarray(np.clip(screened, 0, 255).astype(np.uint8))
+    png_path = f"{out_prefix}.png"
+    gif_path = f"{out_prefix}.gif"
+    final.save(png_path)
+    if frames:
+        frames[0].save(gif_path, save_all=True, append_images=frames[1:],
+                        duration=60, loop=0)
+    return png_path, gif_path
+
+
+# ----------------------------------------------------------------------------
+# N-body galaxy simulation
+# ----------------------------------------------------------------------------
+def run_galaxy_sim(width=800, height=800, n_particles=400, n_frames=150,
+                    palette="aurora", seed=3, out_prefix="galaxy_sim", n_massive=3):
+    rng = np.random.default_rng(seed)
+    grad = make_gradient(PALETTES[palette])
+    G = 1200.0
+    dt = 0.02
+    softening = 12.0
