@@ -174,3 +174,53 @@ def run_galaxy_sim(width=800, height=800, n_particles=400, n_frames=150,
     G = 1200.0
     dt = 0.02
     softening = 12.0
+
+    cx, cy = width / 2, height / 2
+
+    # massive bodies orbiting near center
+    mass_pos = np.array([
+        [cx + rng.uniform(-60, 60), cy + rng.uniform(-60, 60)] for _ in range(n_massive)
+    ])
+    mass_vel = rng.uniform(-15, 15, (n_massive, 2))
+    mass_m = rng.uniform(800, 2200, n_massive)
+
+    # small particles in orbits around the center of mass
+    radii = rng.uniform(60, min(width, height) / 2 - 20, n_particles)
+    theta = rng.uniform(0, 2 * math.pi, n_particles)
+    pos = np.stack([cx + radii * np.cos(theta), cy + radii * np.sin(theta)], axis=1)
+    # give roughly circular initial velocity
+    speed = np.sqrt(G * mass_m.sum() / (radii + softening)) * 0.55
+    vel = np.stack([-np.sin(theta) * speed, np.cos(theta) * speed], axis=1)
+    vel += rng.normal(0, 3, vel.shape)
+
+    color_idx = np.clip((radii / radii.max() * 200 + 40), 0, 255).astype(int)
+
+    bg = hex_to_rgb(PALETTES[palette][0])
+    frames = []
+    save_every = max(1, n_frames // 60)
+
+    trail_layer = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+
+    for frame in range(n_frames):
+        # gravity from massive bodies on small particles
+        acc = np.zeros_like(pos)
+        for mi in range(n_massive):
+            diff = mass_pos[mi] - pos
+            dist2 = (diff ** 2).sum(axis=1) + softening ** 2
+            f = G * mass_m[mi] / dist2
+            acc += diff / np.sqrt(dist2)[:, None] * f[:, None]
+        vel += acc * dt
+        pos += vel * dt
+
+        # mutual gravity between massive bodies
+        macc = np.zeros_like(mass_pos)
+        for i in range(n_massive):
+            for j in range(n_massive):
+                if i == j:
+                    continue
+                diff = mass_pos[j] - mass_pos[i]
+                dist2 = (diff ** 2).sum() + softening ** 2
+                f = G * mass_m[j] / dist2
+                macc[i] += diff / math.sqrt(dist2) * f
+        mass_vel += macc * dt
+        mass_pos += mass_vel * dt
