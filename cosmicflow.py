@@ -262,3 +262,41 @@ def run_galaxy_sim(width=800, height=800, n_particles=400, n_frames=150,
 def main():
     parser = argparse.ArgumentParser(description="CosmicFlow — generative art & N-body physics engine")
     sub = parser.add_subparsers(dest="mode", required=True)
+
+    p_flow = sub.add_parser("flow", help="Flow-field generative art")
+    p_flow.add_argument("--particles", type=int, default=2500)
+    p_flow.add_argument("--frames", type=int, default=120)
+    p_flow.add_argument("--palette", choices=PALETTES.keys(), default="nebula")
+    p_flow.add_argument("--seed", type=int, default=7)
+    p_flow.add_argument("--out", default="flow_art")
+
+    p_gal = sub.add_parser("galaxy", help="N-body galaxy simulation")
+    p_gal.add_argument("--particles", type=int, default=400)
+    p_gal.add_argument("--frames", type=int, default=150)
+    p_gal.add_argument("--palette", choices=PALETTES.keys(), default="aurora")
+    p_gal.add_argument("--seed", type=int, default=3)
+    p_gal.add_argument("--out", default="galaxy_sim")
+
+    sub.add_parser("demo", help="Run both modes with nice defaults")
+
+    args = parser.parse_args()
+
+    if args.mode == "flow":
+        png, gif = run_flow_art(n_particles=args.particles, n_frames=args.frames,
+                                 palette=args.palette, seed=args.seed, out_prefix=args.out)
+        print(f"Saved {png} and {gif}")
+    elif args.mode == "galaxy":
+        png, gif = run_galaxy_sim(n_particles=args.particles, n_frames=args.frames,
+                                   palette=args.palette, seed=args.seed, out_prefix=args.out)
+        print(f"Saved {png} and {gif}")
+    elif args.mode == "demo":
+        print("Rendering flow-field art...")
+        png1, gif1 = run_flow_art(out_prefix="flow_art_demo")
+        print(f"  -> {png1}, {gif1}")
+        print("Rendering galaxy simulation...")
+        png2, gif2 = run_galaxy_sim(out_prefix="galaxy_sim_demo")
+        print(f"  -> {png2}, {gif2}")
+
+
+if __name__ == "__main__":
+    main()
