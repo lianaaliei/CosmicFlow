@@ -224,3 +224,41 @@ def run_galaxy_sim(width=800, height=800, n_particles=400, n_frames=150,
                 macc[i] += diff / math.sqrt(dist2) * f
         mass_vel += macc * dt
         mass_pos += mass_vel * dt
+
+        # fade the trail layer slightly each frame, then draw new points
+        trail_arr = np.array(trail_layer)
+        trail_arr[..., 3] = (trail_arr[..., 3].astype(float) * 0.90).astype(np.uint8)
+        trail_layer = Image.fromarray(trail_arr, mode="RGBA")
+        draw = ImageDraw.Draw(trail_layer)
+
+        for i in range(n_particles):
+            px, py = pos[i]
+            if 0 <= px < width and 0 <= py < height:
+                c = tuple(int(v) for v in grad[color_idx[i]]) + (230,)
+                draw.ellipse([px - 1, py - 1, px + 1, py + 1], fill=c)
+
+        for mi in range(n_massive):
+            mx, my = mass_pos[mi]
+            r = 4 + mass_m[mi] / 700
+            draw.ellipse([mx - r, my - r, mx + r, my + r], fill=(255, 255, 255, 255))
+
+        if frame % save_every == 0:
+            base = Image.new("RGB", (width, height), bg)
+            composed = Image.alpha_composite(base.convert("RGBA"), trail_layer).convert("RGB")
+            frames.append(composed.resize((width // 2, height // 2)))
+
+    gif_path = f"{out_prefix}.gif"
+    png_path = f"{out_prefix}.png"
+    if frames:
+        frames[-1].resize((width, height)).save(png_path)
+        frames[0].save(gif_path, save_all=True, append_images=frames[1:],
+                        duration=45, loop=0)
+    return png_path, gif_path
+
+
+# ----------------------------------------------------------------------------
+# CLI
+# ----------------------------------------------------------------------------
+def main():
+    parser = argparse.ArgumentParser(description="CosmicFlow — generative art & N-body physics engine")
+    sub = parser.add_subparsers(dest="mode", required=True)
