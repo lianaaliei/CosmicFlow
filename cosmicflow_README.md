@@ -1,11 +1,11 @@
-# 🌌 CosmicFlow
+# CosmicFlow
 
-A generative art & physics engine, written in pure Python — no external noise or physics libraries, just numpy and PIL.
+A generative art & physics engine, written in pure Python, no external noise or physics libraries, just numpy and PIL.
 
 ## Two modes
 
 ### 1. Flow-field generative art (`flow`)
-Thousands of particles drift through a hand-rolled Perlin-style noise vector field (implemented from scratch — no `noise`/`opensimplex` dependency), leaving glowing trails that build into a single generative art piece. Includes a real glow pass (blur + screen blend) for a luminous look.
+Thousands of particles drift through a hand-rolled Perlin-style noise vector field (implemented from scratch, no `noise`/`opensimplex` dependency), leaving glowing trails that build into a single generative art piece. Includes a real glow pass (blur + screen blend) for a luminous look.
 
 ### 2. N-body galaxy simulation (`galaxy`)
 A real gravitational simulation: a few massive bodies pull hundreds of orbiting particles into swirling galactic trails, integrated frame-by-frame with actual Newtonian gravity (`F = Gm₁m₂/r²`), fully vectorized with numpy.
@@ -30,6 +30,6 @@ python cosmicflow.py demo
 Palettes available: `nebula`, `ember`, `aurora` (or add your own hex list to `PALETTES`).
 
 ## Why it's cool
-- The "noise" is a real from-scratch 2D value-noise implementation with quintic smoothing and angle-vector interpolation (no wraparound artifacts) — not a library call.
+- The "noise" is a real from-scratch 2D value-noise implementation with quintic smoothing and angle-vector interpolation (no wraparound artifacts), not a library call.
 - The galaxy sim is genuine physics: mutual gravity between massive bodies too, softened to avoid singularities, all vectorized so hundreds of particles run smoothly.
-- Every run is unique — change `--seed` for a completely different piece.
+- Every run is unique: change `--seed` for a completely different piece.

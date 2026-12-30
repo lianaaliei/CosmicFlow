@@ -4,13 +4,13 @@ CosmicFlow
 A generative art & physics engine, written in pure Python (numpy + PIL).
 
 Two modes:
-  1. "flow"   — thousands of particles drift through a hand-rolled Perlin-style
+  1. "flow"   - thousands of particles drift through a hand-rolled Perlin-style
                 noise vector field, leaving glowing trails that build into a
                 single generative art piece (PNG) and an animated formation (GIF).
-  2. "galaxy" — an N-body gravitational simulation: particles orbit a handful
+  2. "galaxy", an N-body gravitational simulation: particles orbit a handful
                 of massive bodies, rendered as a glowing animated star trail (GIF).
 
-No external noise/physics libraries required — the noise function and the
+No external noise/physics libraries required: the noise function and the
 N-body integrator are both implemented from scratch with numpy.
 
 Usage:
