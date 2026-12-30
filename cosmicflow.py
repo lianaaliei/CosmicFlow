@@ -260,7 +260,7 @@ def run_galaxy_sim(width=800, height=800, n_particles=400, n_frames=150,
 # CLI
 # ----------------------------------------------------------------------------
 def main():
-    parser = argparse.ArgumentParser(description="CosmicFlow — generative art & N-body physics engine")
+    parser = argparse.ArgumentParser(description="CosmicFlow · generative art & N-body physics engine")
     sub = parser.add_subparsers(dest="mode", required=True)
 
     p_flow = sub.add_parser("flow", help="Flow-field generative art")
